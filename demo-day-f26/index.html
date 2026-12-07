@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Конвейер на двоих · F26</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--fg:#f2f2f2;--dim:#7a7a7a;--border:#2a2a2a}
+*{box-sizing:border-box}html,body{overflow:hidden}body{margin:0;background:var(--bg);color:var(--fg);font-family:'JetBrains Mono',monospace}
+header{padding:22px 28px 6px}h1{font-size:28px;margin:0 0 6px}header p{margin:0;color:var(--dim);font-size:15px}
+.stats{padding:6px 28px;font-size:15px;color:var(--dim)}.stats b{color:var(--fg)}
+.f{display:flex;gap:8px;flex-wrap:wrap;padding:8px 28px}
+.f button{background:none;border:1px solid var(--border);color:var(--dim);font:13px 'JetBrains Mono';padding:5px 10px;cursor:pointer}
+.f button.on{color:var(--fg);border-color:var(--fg)}
+.wrap{overflow:hidden;padding:0 12px}svg{display:block}
+.lane-label{font-size:15px;font-weight:700}.tick{font-size:13px;fill:var(--dim)}.wk{font-size:13px;fill:#bdbdbd}
+.ev{cursor:pointer;transition:opacity .2s}.ev text{font-size:13px;fill:#cfcfcf;paint-order:stroke;stroke:#0a0a0a;stroke-width:5px}
+.ev.off{opacity:.1}.ev:hover circle,.ev:hover rect{stroke:#fff;stroke-width:2}
+#d{background:#0f0f0f;margin:10px 28px 20px;border:1px solid var(--border);padding:14px 16px;min-height:90px;font-size:16px;line-height:1.55}
+#d .m{color:var(--dim)}
+.lg{padding:0 28px;font-size:13px;color:var(--dim)}
+.card{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;justify-content:center;padding:0 140px;z-index:9}
+.card.on{display:flex}
+.card .k{font-size:28px;color:var(--dim);margin-bottom:28px}
+.card h2{font-size:112px;margin:0 0 36px;letter-spacing:-4px;line-height:1}
+.card .t{font-size:38px;line-height:1.45;max-width:1500px;margin-bottom:56px}
+.chain{display:flex;flex-wrap:wrap;gap:14px;font-size:26px}
+.chain span{border:2px solid;padding:10px 16px}
+.nums{display:flex;gap:90px;margin-top:8px}
+.nums b{display:block;font-size:96px;letter-spacing:-3px}.nums i{font-style:normal;font-size:24px;color:var(--dim)}
+.lessons{margin-top:64px;display:grid;grid-template-columns:1fr 1fr;gap:56px;font-size:30px;line-height:1.45;max-width:1640px}
+.lessons span{display:block;font-size:24px;margin-bottom:10px}
+.lessons em{display:block;font-style:normal;font-size:22px;color:var(--dim);margin-top:14px}
+#c2{padding:0 60px}
+.pipe{display:flex;align-items:stretch;gap:0}
+.pl{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pa{align-self:flex-start;font-size:30px;color:var(--dim);padding:14px 6px 0}
+.pn{border:2px solid;padding:12px;font-size:19px;font-weight:700;height:84px}
+.pw{font-size:17px;color:var(--dim)}
+.po{font-size:18px;min-height:52px}
+.pc{flex:1;font-size:16px;line-height:1.4;padding:12px;border:2px solid #3fd18a;color:#cfe9da}
+.pc.part{border:2px dashed #ff4d5e;color:#ffd0d4}
+.pin{font-size:22px;color:#cfcfcf;margin:0 0 18px}.pout{margin:22px 0 0;color:#FF8C00}
+.psign{margin-top:22px;font-size:22px;color:#4ea1ff;border-top:2px dotted #4ea1ff;padding-top:12px}
+.plg{position:absolute;left:60px;bottom:40px;display:flex;gap:40px;font-size:16px}.plg .ok{color:#3fd18a}.plg .part{color:#ff4d5e}
+.nav{position:fixed;right:24px;bottom:14px;font-size:13px;color:var(--dim);z-index:10}
+</style></head><body>
+<div class="card" id="c1">
+ <div class="k" id="c1k"></div>
+ <h2 id="c1h"></h2>
+ <div class="t" id="c1t"></div>
+ <div class="chain" id="chain"></div>
+</div>
+<div class="card" id="c2">
+ <div class="k" id="c2k"></div>
+ <h2 style="font-size:72px;margin-bottom:28px" id="c2h"></h2>
+ <div class="pin" id="c2in"></div>
+ <div class="pipe" id="c2p"></div>
+ <div class="psign" id="c2s"></div>
+ <div class="pin pout" id="c2out"></div>
+ <div class="plg"><span class="ok">■ проверка есть</span><span class="part">■ проверка дырявая</span></div>
+</div>
+<div class="card" id="c3">
+ <div class="k" id="c3k"></div>
+ <h2 style="font-size:84px" id="c3h"></h2>
+ <div class="nums" id="c3n"></div>
+ <div class="lessons" id="c3l"></div>
+</div>
+<div class="nav">← → · 1 обложка · 2 пайплайн · 3 таймлайн · 4 итог</div>
+<header><h1 id="th"></h1>
+<p id="tp"></p></header>
+<div class="stats" id="ts"></div>
+<!-- text comes from ../docs/2026-12-07-demo-day-f26-script.md via build.py; do not edit CONTENT by hand -->
+<script>/*CONTENT*/const CONTENT={"cover": {"kicker": "Стас Глазов · Hou2Touch · Demo Day F26", "title": "Pipeline на двоих", "text": ["От учебных видео к сайту школы.", "Я подписываю, Дизайнер верстает, агенты делают остальное."]}, "pipe": {"kicker": "полный пайплайн", "title": "от архива видео до продажи", "input": "архив видеокурсов · Vimeo, Dropbox", "signs": "я подписываю: программу, факты, цены, портрет покупателя", "output": "продажа к Чёрной пятнице 27.11", "links": [{"id": "video", "who": "агенты", "out": "расшифровка, главы, субтитры", "check": "термины: словарь, вторая модель, моё «да». Флаг «готово» этапа ничем не проверен", "ok": "частично"}, {"id": "meth", "who": "агенты + я", "out": "программа курса", "check": "моя подпись в Notion, сверка с базой: 1009 правок, 0 расхождений", "ok": "да"}, {"id": "text", "who": "агенты", "out": "тексты лендингов", "check": "только подписанные факты и цены", "ok": "да"}, {"id": "icp", "who": "модели-судьи", "out": "«это для меня?»", "check": "3 признака покупателя, неподходящий отсекается", "ok": "да"}, {"id": "design", "who": "дизайнер + его агент", "out": "вёрстка страницы", "check": "L9: вёрстка = подписанный текст. Часть страницы не сверяется", "ok": "частично"}, {"id": "deploy", "who": "агенты", "out": "страница в GetCourse", "check": "сравнение с вёрсткой на 3 ширинах, порог 0,5%", "ok": "да"}, {"id": "gc", "who": "агенты", "out": "тренинги, уроки, файлы", "check": "1364 связки урок–видео, 0 ошибок; уроки сверены с планом", "ok": "да"}]}, "timeline": {"title": "Конвейер на двоих · лаба AI Mindset F26 · 1.11 — 7.12.2026", "subtitle": "Я подписываю, Дизайнер верстает, агенты делают остальное. На каждом звене стоит проверка. Клик по точке — подробности.", "stats": "за лабу: <b>417</b> PR = 164 h2t-transcription + 253 h2t-business · <b>931</b> коммит в h2t-content · <b>37</b> лендингов на боевых адресах"}, "lanes": [{"id": "video", "n": "1 видео → текст", "c": "#ffb340"}, {"id": "meth", "n": "2 методология", "c": "#4ea1ff"}, {"id": "text", "n": "3 тексты лендингов", "c": "#b07cff"}, {"id": "icp", "n": "4 проверка покупателем", "c": "#3fd18a"}, {"id": "design", "n": "5 вёрстка дизайнера · L9", "c": "#ff4d5e"}, {"id": "deploy", "n": "6 выкладка", "c": "#ff8a3d"}, {"id": "gc", "n": "7 курсы в GetCourse", "c": "#d9d9d9"}], "events": [["text", "2026-11-02", "план: тексты → дизайнеру", "план 02.11", ["two"], "r", "Пакет для дизайнера: курс, файлы, статус, вопросы автору, можно ли публиковать."], ["icp", "2026-11-06", "портрет покупателя: 3 признака", "icp-draft 06.11", ["human"], "r", "Зачем учится, какой у него уровень, какая профессия. Решения мои, от 06.11."], ["icp", "2026-11-07", "судьи: 14 страниц, 41 судья", "отчёт 07.11", ["gate"], "r", "Модели читают страницу от лица покупателя. «Это для меня»: 33 да, 3 не уверен, 5 нет. Неподходящий покупатель отсёкся на всех 14 страницах."], ["meth", "2026-11-08", "подписываю карточки курсов", "#627", ["human", "key"], "g", "Агенты собрали программу курсов. Я правлю её в Notion, правки возвращаются в базу."], ["design", "2026-11-13", "L9: 26 из 26 красные", "L-V-23", ["fail", "key", "two"], "r", "Первый прогон сверки вёрстки дизайнера с подписанным текстом. Все 26 страниц красные, 9 расхождений."], ["meth", "2026-11-14", "1009 правок, 0 расхождений", "отчёт 14.11", ["gate"], "r", "Сверка: все мои правки дошли до базы. 1009 позиций, расхождений 0."], ["text", "2026-11-15", "генератор из подписанного", "#696 · #213", ["key"], "g", "Текст страницы собирается из подписанных фактов, а не из нового запроса к модели."], ["design", "2026-11-15", "L9 в работе", "#199", ["gate", "two"], "g", "Агент дизайнера ушёл от подписанного текста — проверка падает, страница дальше не идёт."], ["design", "2026-11-17", "L9 доточена", "#218 — #246", ["gate"], "g", "Семь исправлений за 15–17.11: какие элементы сайта разрешены, когда отзыв считается своим."], ["text", "2026-11-20", "подписанная цена = факт", "#781", ["human", "gate"], "g", "Цена, которую я подписал, идёт на страницу как факт. Неподписанная цифра проверку не проходит."], ["video", "2026-11-22", "главы и субтитры на Vimeo", "#837 · #835", [], "g", "Главы загружаются в Vimeo из базы. Субтитры в формате WebVTT."], ["gc", "2026-11-22", "оплата в две части", "#329", ["human"], "g", "Доступ после первой части оплаты на срок остатка."], ["gc", "2026-11-24", "27 форм заказа для EU", "#389", [], "g", "Немецкое право: одна галочка, кнопка «заказ с обязанностью оплаты»."], ["gc", "2026-11-24", "файлы: 42 урока, 15 тренингов", "отчёт 24.11", [], "r", "Раздел «Downloads» с файлами проектов получили 42 урока в 15 тренингах."], ["deploy", "2026-11-25", "вёрстка дизайнера → GetCourse", "#406", ["gate", "two"], "g", "Вёрстка переносится целиком. Шлюз сравнивает живую страницу с превью дизайнера на трёх ширинах, порог 0,5%."], ["deploy", "2026-11-25", "37 страниц на боевых, 35/35", "#416", ["key", "gate"], "g", "Все 37 страниц на боевых адресах, шлюз 35 из 35."], ["gc", "2026-11-25", "сверка уроков с планом", "#435", ["gate"], "g", "Все уроки всех тренингов на сайте сверены с планом."], ["gc", "2026-11-26", "видео: 1364 связки, 0 ошибок", "#884", ["gate", "fail"], "g", "35 тренингов, 329 уроков, 873 видео. Первый прогон дал 13 ложных «не найдено»: часть ссылки прочли как номер видео. Итог 1364 из 1364."], ["video", "2026-11-27", "словарь ошибок распознавания", "#890", [], "g", "Частые ошибки в названиях нод и программ чинит словарь."], ["video", "2026-11-28", "codex: 1 правка из 60", "#898", ["fail", "gate", "human"], "g", "Claude написал конвейер правок, codex проверил. Курс с 1 проверенной правкой из 60 мог уйти в работу. В тот же день замок: без всех проверок и моего «да» правки не применяются."], ["deploy", "2026-11-29", "шлюз фактов по живому сайту", "#509", ["gate"], "g", "Сайт сверяется с превью с учётом слоя правок текста."], ["video", "2026-11-30", "652 коммита за 2 дня", "h2t-content", [], "g", "29–30.11: 317 + 335 коммитов. Каждый запуск конвейера сохраняет свой результат."]], "final": {"kicker": "что поменялось за 4 недели", "title": "сквозной конвейер на двоих", "nums": [{"v": "417", "cap": "PR за лабу"}, {"v": "37", "cap": "лендингов на боевых"}, {"v": "1364 / 0", "cap": "связки урок–видео / ошибок"}], "lessons": [{"label": "открытие", "c": "#3fd18a", "text": "Хороший промпт для методологии и текстов появился только после того, как я начал проверять руками и собрал датасет своего мышления.", "ev": "в базе 6068 правок текста, из них 4708 мои — 78%"}, {"label": "где застрял", "c": "#ff4d5e", "text": "Мои проверки выросли из аварий, а не из плана. Они ловят вчерашние ошибки.", "ev": "L9 доделывали 7 раз за 3 дня, блок работ студентов она не сверяет"}]}};/*END*/</script>
+<div class="f" id="f"></div>
+<div class="lg">● PR в git · ◆ отчёт · заливка — поворот · оранжевая линия — Чёрная пятница 27.11</div>
+<div class="wrap"><svg id="s"></svg></div>
+<div id="d"><span class="m">Выбери событие.</span></div>
+<script>
+const C=CONTENT,LANES=C.lanes,E=C.events;
+const $=id=>document.getElementById(id),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+$('c1k').textContent=C.cover.kicker;$('c1h').textContent=C.cover.title;$('c1t').innerHTML=C.cover.text.map(esc).join('<br>');
+$('c3k').textContent=C.final.kicker;$('c3h').textContent=C.final.title;
+$('c3n').innerHTML=C.final.nums.map(n=>`<div><b>${esc(n.v)}</b><i>${esc(n.cap)}</i></div>`).join('');
+$('c3l').innerHTML=C.final.lessons.map(l=>`<div><span style="color:${l.c}">${esc(l.label)}</span>${esc(l.text)}<em>${esc(l.ev)}</em></div>`).join('');
+$('th').textContent=C.timeline.title;$('tp').textContent=C.timeline.subtitle;$('ts').innerHTML=C.timeline.stats;
+const TH={key:'поворот',gate:'проверка',fail:'проверка поймала',human:'решаю я',two:'передача между нами'};
+const SRC={g:'PR',r:'отчёт'};
+// handoffs: [fromLane,date,toLane,date]
+const LINKS=[['text','2026-11-02','design','2026-11-13'],['icp','2026-11-07','text','2026-11-15'],['meth','2026-11-14','text','2026-11-15'],['design','2026-11-17','deploy','2026-11-25'],['deploy','2026-11-25','gc','2026-11-26']];
+const D0=new Date('2026-11-01'),D1=new Date('2026-12-08'),L=250,TOP=66,LH=94;
+const W=innerWidth-24;
+const x=d=>L+((new Date(d)-D0)/(D1-D0))*(W-L-40);
+const li=id=>LANES.findIndex(l=>l.id===id),y=id=>TOP+li(id)*LH+50;
+const s=document.getElementById('s'),H=TOP+LANES.length*LH+20;
+s.setAttribute('width',W);s.setAttribute('height',H);
+const NS='http://www.w3.org/2000/svg',el=(t,a,p=s)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+[['2026-11-01','подготовка'],['2026-11-09','нед 1 · собрать'],['2026-11-16','нед 2 · научить'],['2026-11-23','нед 3 · автоматизировать'],['2026-11-30','нед 4 · выпустить'],['2026-12-07','демо-день']]
+ .forEach(([d,n])=>{const X=x(d);el('line',{x1:X,x2:X,y1:24,y2:H,stroke:'#262626'});el('text',{x:X+5,y:20,class:'wk'}).textContent=n;el('text',{x:X+5,y:40,class:'tick'}).textContent=d.slice(8)+'.'+d.slice(5,7)});
+{const X=x('2026-11-27');el('line',{x1:X,x2:X,y1:48,y2:H,stroke:'#FF8C00','stroke-width':2,'stroke-dasharray':'4 4'});el('text',{x:X+5,y:58,class:'tick',fill:'#FF8C00'}).textContent='чёрная пятница'}
+LANES.forEach(l=>{const Y=y(l.id);el('text',{x:14,y:Y+5,class:'lane-label',fill:l.c}).textContent=l.n;el('line',{x1:x('2026-11-01'),x2:x('2026-12-07'),y1:Y,y2:Y,stroke:l.c,'stroke-width':3,'stroke-opacity':.4})});
+LINKS.forEach(([a,da,b,db])=>{const x1=x(da),y1=y(a),x2=x(db),y2=y(b),m=(y1+y2)/2;el('path',{d:`M${x1},${y1} C${x1+40},${m} ${x2-40},${m} ${x2},${y2}`,fill:'none',stroke:LANES[li(b)].c,'stroke-width':1.6,'stroke-dasharray':'5 4','stroke-opacity':.8})});
+const cnt={},Dp=document.getElementById('d');
+const nodes=E.map(e=>{const [lane,d,t,h,th,src,det]=e,l=LANES[li(lane)];cnt[lane]=(cnt[lane]||0)+1;const n=cnt[lane],up=n%2,lvl=(n>>1)%2;
+ const g=el('g',{class:'ev'}),X=x(d),Y=y(lane),ty=up?Y-14-lvl*18:Y+24+lvl*18,key=th.includes('key');
+ el('line',{x1:X,x2:X,y1:Y,y2:ty+(up?4:-12),stroke:'#333'},g);
+ if(src==='g')el('circle',{cx:X,cy:Y,r:key?8:6,fill:key?l.c:'#0a0a0a',stroke:l.c,'stroke-width':2},g);
+ else el('rect',{x:X-6,y:Y-6,width:12,height:12,transform:`rotate(45 ${X} ${Y})`,fill:key?l.c:'#0a0a0a',stroke:l.c,'stroke-width':2},g);
+ el('text',{x:X+4,y:ty},g).textContent=t;
+ g.onclick=()=>{Dp.innerHTML=`<b style="color:${l.c}">${l.n}</b> <span class="m">· ${d.split('-').reverse().join('.')} · ${h} · ${SRC[src]}</span><br>${t}<br>${det}<br><span class="m">${th.map(z=>TH[z]).join(' · ')||'—'}</span>`};
+ return {g,th}});
+const f=document.getElementById('f');
+document.getElementById('chain').innerHTML=LANES.map(l=>`<span style="color:${l.c};border-color:${l.c}">${l.n.slice(2)}</span>`).join('<span style="border:0;padding:10px 0">→</span>');
+let pg=+(location.hash.slice(1))||1;
+const show=()=>{pg=Math.min(4,Math.max(1,pg));$('c1').classList.toggle('on',pg===1);$('c2').classList.toggle('on',pg===2);$('c3').classList.toggle('on',pg===4);history.replaceState(null,'','#'+pg)};
+{const P=C.pipe,col=Object.fromEntries(LANES.map(l=>[l.id,l]));
+ $('c2k').textContent=P.kicker;$('c2h').textContent=P.title;$('c2in').textContent='вход: '+P.input+'  ↓';$('c2out').textContent='↓  '+P.output;$('c2s').textContent='▲ '+P.signs;
+ $('c2p').innerHTML=P.links.map((k,i)=>{const l=col[k.id],cls=k.ok==='да'?'ok':'part';
+  return `<div class="pl"><div class="pn" style="color:${l.c};border-color:${l.c}">${esc(l.n)}</div><div class="pw">${esc(k.who)}</div><div class="po">→ ${esc(k.out)}</div><div class="pc ${cls}">${esc(k.check)}</div></div>`+(i<P.links.length-1?'<div class="pa">→</div>':'')}).join('');}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){pg++;show()}else if(e.key==='ArrowLeft'){pg--;show()}});
+addEventListener('hashchange',()=>{pg=+(location.hash.slice(1))||1;show()});show();
+[['all','все'],...Object.entries(TH)].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;if(k==='all')b.className='on';b.onclick=()=>{[...f.children].forEach(c=>c.className='');b.className='on';nodes.forEach(o=>o.g.classList.toggle('off',k!=='all'&&!o.th.includes(k)))};f.appendChild(b)});
+</script></body></html>
