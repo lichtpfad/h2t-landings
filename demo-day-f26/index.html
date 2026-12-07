@@ -42,7 +42,9 @@ header{padding:22px 28px 6px}h1{font-size:28px;margin:0 0 6px}header p{margin:0;
 .psign{margin-top:22px;font-size:22px;color:#4ea1ff;border-top:2px dotted #4ea1ff;padding-top:12px}
 .plg{position:absolute;left:60px;bottom:40px;display:flex;gap:40px;font-size:16px}.plg .ok{color:#3fd18a}.plg .part{color:#ff4d5e}
 .nav{position:fixed;right:24px;bottom:14px;font-size:13px;color:var(--dim);z-index:10}
-</style></head><body>
+html,body{width:100%;height:100%}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:var(--bg);transform-origin:center}
+</style></head><body><div id="stage">
 <div class="card" id="c1">
  <div class="k" id="c1k"></div>
  <h2 id="c1h"></h2>
@@ -87,7 +89,7 @@ const SRC={g:'PR',r:'отчёт'};
 // handoffs: [fromLane,date,toLane,date]
 const LINKS=[['text','2026-11-02','design','2026-11-13'],['icp','2026-11-07','text','2026-11-15'],['meth','2026-11-14','text','2026-11-15'],['design','2026-11-17','deploy','2026-11-25'],['deploy','2026-11-25','gc','2026-11-26']];
 const D0=new Date('2026-11-01'),D1=new Date('2026-12-08'),L=250,TOP=66,LH=94;
-const W=innerWidth-24;
+const W=1920-24;
 const x=d=>L+((new Date(d)-D0)/(D1-D0))*(W-L-40);
 const li=id=>LANES.findIndex(l=>l.id===id),y=id=>TOP+li(id)*LH+50;
 const s=document.getElementById('s'),H=TOP+LANES.length*LH+20;
@@ -118,4 +120,6 @@ const show=()=>{pg=Math.min(4,Math.max(1,pg));$('c1').classList.toggle('on',pg==
 addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){pg++;show()}else if(e.key==='ArrowLeft'){pg--;show()}});
 addEventListener('hashchange',()=>{pg=+(location.hash.slice(1))||1;show()});show();
 [['all','все'],...Object.entries(TH)].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;if(k==='all')b.className='on';b.onclick=()=>{[...f.children].forEach(c=>c.className='');b.className='on';nodes.forEach(o=>o.g.classList.toggle('off',k!=='all'&&!o.th.includes(k)))};f.appendChild(b)});
-</script></body></html>
+</script></div>
+<script>{const st=document.getElementById('stage'),fit=()=>{st.style.transform=`translate(-50%,-50%) scale(${Math.min(innerWidth/1920,innerHeight/1080)})`};addEventListener('resize',fit);fit()}</script>
+</body></html>
