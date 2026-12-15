@@ -796,7 +796,7 @@ body.marks-on .gpt { text-decoration: underline dashed #7FA7C9; text-decoration-
 
 <!-- ============ 3. Video ============ -->
 <section class="slide dark" data-n="03" id="s-video">
-<iframe src="https://player.vimeo.com/video/1255512754?h=ff03976325&amp;title=0&amp;byline=0&amp;portrait=0&amp;dnt=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="QATAL / YIQTOL"></iframe>
+<iframe src="https://player.vimeo.com/video/1255512754?h=ff03976325&amp;title=0&amp;byline=0&amp;portrait=0&amp;dnt=1&amp;keyboard=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="QATAL / YIQTOL"></iframe>
 <aside class="notes">
 <p><span class="t">[1:33, video]</span> <span class="agent">First, the piece itself.</span></p>
 <p><span class="t">Click the video to play.</span></p>
@@ -1512,6 +1512,7 @@ h1 { position: absolute; left: 96px; font-size: 48px; line-height: 60px; letter-
       ['timeupdate', 'seeked', 'pause', 'ended', 'loadedmetadata'].forEach(function (e) { v.addEventListener(e, draw); });
     }
   });
+  window.addEventListener('blur', function () { setTimeout(function () { var a = document.activeElement; if (a && a.tagName === 'IFRAME' && /vimeo/.test(a.src)) { a.blur(); window.focus(); } }, 0); });
   if (/[?&]grid\b/.test(location.search)) document.body.classList.add('grid-on');
   if (/[?&]shot\b/.test(location.search)) document.body.classList.add('shot');
   window.addEventListener('resize', fit);
