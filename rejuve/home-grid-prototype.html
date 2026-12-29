@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>REjuve: главная на сетке, движение как у Poliform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Syncopate:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+/*
+  СЕТКА
+  12 колонок на всю ширину окна, без полей: плитки стыкуются друг с другом и уходят под край, как у Poliform.
+  Шаг по высоте --u = половина колонки (60 px при ширине 1440). Все высоты плиток и отступы кратны --u,
+  поэтому пропорции фото повторяются: 4×10, 3×8, 3×6 шагов, а не произвольные.
+  Клавиша G показывает сетку поверх страницы.
+*/
+:root{
+  --milk:#f1ede3; --paper:#f8f6f1; --sand:#d9d1c4; --sand2:#cbc1b4; --sage:#b8b997; --moss:#6b6f58; --olive:#3e4016;
+  --forest:#2f4a35; --ink:#1f231c; --dim:#74776c; --line:#d8d2c6;
+  /* --vw: ширина окна без полосы прокрутки, её ставит скрипт. 100vw полосу включает, и колонки
+     разошлись бы с сеткой раскладки до 15 px у правого края */
+  --vw:100vw;
+  --col:calc(var(--vw) / 12);
+  --u:calc(var(--vw) / 24);
+  --pad:calc(var(--col) / 3);         /* внутренний отступ текста в ячейке */
+  /* ОТСТУПЫ. Внутри текстового блока только эти пять: подпись→заголовок s3, заголовок→текст s4,
+     текст→кнопка s5, внутри карточки s2, линия→текст s3. Между блоками и разделами — только целые шаги --u. */
+  --s1:4px; --s2:8px; --s3:16px; --s4:24px; --s5:40px;
+  /* ШРИФТЫ. Шкала ×1,25 от 15: 12 · 15 · 19 · 24 · 37 · 60. Текстовые размеры постоянные,
+     заголовки привязаны к шагу сетки и на ширине 1440 попадают в шкалу.
+     Прописные — Syncopate (шрифт логотипа) 11 px с разрядкой .08em. Manrope везде; Cormorant только курсивом, только во второй
+     половине заголовка и в цитате, на 12 % крупнее соседнего Manrope. Начертания: 300 логотип и счётчик,
+     400 текст, 500 заголовки и всё, на что нажимают. */
+  --f-cap:11px;   /* прописные Syncopate: 11 на глаз равны 12 у Manrope, он шире */ --f-body:15px; --f-lead:19px;
+  /* нижний предел: заголовок не становится мельче ступени под ним */
+  --f-side:max(24px, calc(var(--u) * .4)); --f-h2:max(30px, calc(var(--u) * .62)); --f-h1:max(47px, var(--u));
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Manrope',system-ui,sans-serif;font-size:var(--f-body);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{display:block}
+.serif{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:1.12em;letter-spacing:0}
+/* 12: прописные с разрядкой. Подписи — обычным начертанием, всё, на что нажимают, — 500 */
+/* прописные — шрифтом логотипа (Syncopate, широкий, только прописные); он шире Manrope, поэтому разрядка меньше */
+.cap,.lbl,.btn,.link,.book,nav.main,.chips a,.num,.vlabel,.strip,footer,.hero .blk ul,.tech .item small,.path .n,.path .k b{font-family:'Syncopate','Manrope',sans-serif;font-size:var(--f-cap);letter-spacing:.08em;text-transform:uppercase}
+.btn,.link,.book,nav.main,.chips a,.path .k b,.strip b{font-weight:400}
+button{font-family:inherit}
+
+/* Одна сетка для всех разделов */
+.g{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:var(--u);position:relative}
+
+/* Типографика: мелкие разреженные подписи, как у Poliform; крупный заголовок, как у Тани */
+.lbl{color:var(--moss)}
+h1,h2,h3{font-weight:500;letter-spacing:-.025em;margin:0;color:var(--forest)}
+h1{font-size:var(--f-h1);line-height:1.05}
+h2{font-size:var(--f-h2);line-height:1.1}
+h3{font-size:var(--f-lead);line-height:1.3;font-weight:500;letter-spacing:-.01em}
+p{margin:0}
+.lead{font-size:var(--f-lead);line-height:1.5;color:var(--dim);max-width:26em}
+.small{color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:var(--s3);background:var(--forest);color:var(--milk);padding:var(--s3) var(--s4)}
+.link{display:inline-flex;gap:var(--s2);border-bottom:1px solid currentColor;padding-bottom:var(--s1)}
+
+/* Плитки */
+.ph{position:relative;overflow:hidden;background:var(--sand2)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.38) sepia(.18) contrast(.96) brightness(1.03)}
+/* фото-настроения Тани: тёплая серия, только приглушить до 70 % — так свет остаётся, а рыжина вдвое меньше (замер 29.12) */
+.ph.mood img{filter:saturate(.7)}
+.blk{background:var(--sand)}
+.blk.milk{background:var(--milk)}
+.blk.sage{background:var(--sage)}
+.cell{padding:var(--pad);display:flex;flex-direction:column}
+.vlabel{writing-mode:vertical-rl;transform:rotate(180deg);justify-self:center;align-self:start;color:var(--moss)}
+
+/* Шапка: тонкая, закреплённая; меню и запись видны всегда */
+.strip{background:var(--forest);color:var(--milk);text-align:center;padding:var(--s2) var(--s3)}
+.strip a{text-decoration:underline;margin-left:var(--s3)}
+header{position:sticky;top:0;z-index:50;background:var(--paper)}
+header .g{grid-auto-rows:calc(var(--u) * 1.2);align-items:center}
+.logo{grid-column:2/4;font-family:'Syncopate',sans-serif;font-weight:400;letter-spacing:.42em;font-size:var(--f-lead)}
+/* каждый пункт меню на своей колонке, с 4 по 9 */
+nav.main{grid-column:4/10;display:grid;grid-template-columns:repeat(6,1fr);color:var(--dim)}
+nav.main a:hover{color:var(--ink)}
+/* Кнопка записи: обычная кнопка, правый край на линии текста (отступ ячейки от края колонки 12) */
+/* правый край кнопки на линии колонки 12, как левый край логотипа на линии колонки 2 */
+.book{grid-column:10/12;justify-self:end;background:var(--forest);color:var(--milk);padding:var(--s3) var(--s4);white-space:nowrap}
+.book:hover{background:var(--olive)}
+/* Кнопка меню: видна, когда строка меню не помещается (уже 1400: Syncopate широкий) */
+.menu-btn{display:none;grid-column:9/10;justify-self:start}
+@media (max-width:1399px){nav.main{display:none}.menu-btn{display:inline-flex}}
+
+/* ── 1. ПЕРВЫЙ ЭКРАН: набросок Тани на сетке ──────────────────────────────
+   колонки 2–5  текст            | 6–9  высокое фото       | 10–12 фото сверху, цветной блок снизу
+   колонки 1–5, низ: светлая полоса с вторым входом (у Тани там был счётчик 01/04) */
+.hero{grid-template-rows:repeat(13,var(--u))}
+.hero .txt{grid-column:2/6;grid-row:2/10;display:flex;flex-direction:column;justify-content:center;padding-right:var(--pad)}
+.hero .txt h1{margin:var(--s3) 0 var(--s4)}
+.hero .txt h1 .serif{color:var(--moss)}
+.hero .txt .actions{margin-top:var(--s5)}
+.hero .main{grid-column:6/10;grid-row:1/14}
+.hero .side{grid-column:10/13;grid-row:1/7}
+.hero .blk{grid-column:10/13;grid-row:7/14;justify-content:space-between}
+.hero .blk .arrow{font-size:var(--f-lead);color:var(--moss)}
+.hero .blk ul{list-style:none;margin:0;padding:0;color:var(--ink)}
+.hero .blk li{padding:var(--s2) 0;border-top:1px solid rgba(31,35,28,.15)}
+.hero .band{grid-column:1/6;grid-row:11/14;display:grid;grid-template-columns:repeat(5,1fr);align-items:center}
+.hero .band .lbl{grid-column:2/3;padding-left:0}
+.hero .band .b{grid-column:3/6;padding-right:var(--pad)}
+
+/* ── 2. КТО МЫ: бежевая панель, как раздел About у Poliform ───────────────── */
+.who{grid-template-rows:repeat(12,var(--u));margin-top:calc(var(--u) * 2)}
+.who .panel{grid-column:4/13;grid-row:1/11}
+.who .vlabel{grid-column:3/4;grid-row:2/7;align-self:center}
+.who .ph{grid-column:1/4;grid-row:7/13}
+.who .h{grid-column:5/11;grid-row:2/5;align-self:end;position:relative}
+.who .p{grid-column:5/10;grid-row:5/7;padding-top:var(--s4);position:relative}
+/* три принципа по 2 колонки: левый край каждого на линии */
+.who .adv{grid-column:5/11;grid-row:7/10;display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative;align-self:end}
+.who .adv div{border-top:1px solid var(--ink);padding-top:var(--s3);padding-right:var(--s4);color:var(--dim)}
+.who .adv b{display:block;color:var(--ink);font-size:var(--f-lead);line-height:1.3;font-weight:500;margin-bottom:var(--s2)}
+
+/* ── 3. ПРЕДЛОЖЕНИЯ: три фото разной ширины с общими краями ──────────────────
+   Therapies 1–4 (под левый край), Protocols 6–8 (цветной блок над ним), Nutrition 10–12 (под правый край).
+   Верх Therapies = верх Nutrition, низ Therapies = низ Protocols; подписи на одной линии. */
+.offers{grid-template-rows:repeat(19,var(--u));margin-top:calc(var(--u) * 3)}
+.offers .head{grid-column:2/7;grid-row:1/4;align-self:end}
+.offers .head h2{margin-top:var(--s3)}
+.offers .all{grid-column:10/13;grid-row:3/4;align-self:end;justify-self:start}
+.offers .t1{grid-column:1/5;grid-row:5/15}
+.offers .b2{grid-column:6/9;grid-row:5/8}
+.offers .t2{grid-column:6/9;grid-row:8/15}
+.offers .t3{grid-column:10/13;grid-row:5/12}
+.offers .b3{grid-column:10/13;grid-row:12/15}
+.offers .c{grid-row:15/20;padding-top:var(--s4)}
+.offers .c1{grid-column:2/5}.offers .c2{grid-column:6/9;padding-right:var(--pad)}.offers .c3{grid-column:10/13;padding-right:var(--pad)}
+.offers .c h3{margin-bottom:var(--s2)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.chips a{border:1px solid var(--line);padding:var(--s2) var(--s3)}
+.offers .num{color:var(--moss);display:block;margin-bottom:var(--s2)}
+
+/* ── 4. МЕСТО МЕЖДУ КАТЕГОРИЯМИ: тёмная полоса, фото до правого края ───────── */
+.between{background:var(--forest);color:var(--milk);grid-template-rows:repeat(11,var(--u));margin-top:calc(var(--u) * 2)}
+.between .h{grid-column:2/8;grid-row:2/7;align-self:center;padding-right:var(--pad)}
+.between .h .lbl{color:var(--sage)}
+.between h2{color:var(--milk);margin-top:var(--s3)}
+.between h2 .serif{color:var(--sage)}
+.between .s1{grid-column:2/5;grid-row:8/11}.between .s2{grid-column:5/8;grid-row:8/11}
+.between .s1,.between .s2{border-top:1px solid rgba(241,237,227,.35);padding-top:var(--s3);color:rgba(241,237,227,.85);padding-right:var(--pad)}
+.between .ph{grid-column:9/13;grid-row:1/12}
+
+/* ── 5. КРИСТИНА: фото до левого края, текст по сетке, акцентный блок ──────── */
+.founder{grid-template-rows:repeat(13,var(--u));margin-top:calc(var(--u) * 3)}
+.founder .ph{grid-column:1/6;grid-row:1/14}
+.founder .acc{grid-column:6/7;grid-row:1/4}
+.founder .txt{grid-column:7/12;grid-row:3/12;display:flex;flex-direction:column;justify-content:center}
+.founder blockquote{margin:var(--s4) 0;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:calc(var(--f-h2) * 1.12);font-weight:500;line-height:1.15;color:var(--moss)}
+.founder .txt h2{margin-top:var(--s3)}
+.founder .txt .link{align-self:flex-start;margin-top:var(--s5)}
+
+/* ── 6–9. Разделы по схеме Poliform «More Sofas»: подпись слева, линия, содержание справа ── */
+.sect{margin-top:calc(var(--u) * 3)}
+/* подпись на линии колонки 2, как все тексты страницы; вертикальная линия на линии колонки 4; содержание с линии колонки 5 */
+.sect .side{grid-column:2/4;grid-row:1/-1;display:flex;flex-direction:column;align-items:flex-start;padding-right:var(--s4);border-right:1px solid var(--line)}
+.sect .side h2{font-size:var(--f-side);margin-top:var(--s3)}
+.sect .side .link{margin-top:auto}
+.reviews{grid-template-rows:repeat(5,var(--u))}
+.reviews .r{grid-row:1/5;padding-right:var(--s4)}
+.reviews .r1{grid-column:5/7}.reviews .r2{grid-column:7/9}.reviews .r3{grid-column:9/11}
+.reviews .r p{font-size:var(--f-lead);line-height:1.5;margin-bottom:var(--s3)}
+.reviews .note{grid-column:5/13;grid-row:5/6;align-self:end}
+
+/* Технологии: галерея на 9 аппаратов, карточка = 3 колонки, счётчик и стрелки как у Poliform */
+.tech{grid-template-rows:repeat(10,var(--u))}
+.tech .side .count{font-size:var(--f-h1);font-weight:300;color:var(--sand2);letter-spacing:-.02em;margin-top:auto;line-height:1}
+.tech .side .arrows{display:flex;gap:var(--s2);margin-top:var(--s3)}
+.tech .side .arrows button{width:40px;height:40px;border:1px solid var(--ink);background:none;cursor:pointer;font-size:var(--f-body)}
+.tech .side .link{margin-top:var(--s4)}
+.tech .view{grid-column:5/13;grid-row:1/11;overflow:hidden}
+.tech .track{display:flex;height:100%;transition:transform .7s cubic-bezier(.65,0,.2,1)}
+.tech .item{flex:0 0 var(--col-3, calc(var(--col) * 3));height:100%;display:grid;grid-template-rows:calc(var(--u) * 7) auto}
+/* карточки стыкуются без зазора: края фото на линиях колонок */
+.tech .item .ph{margin-right:0}
+.tech .item .c{padding-top:var(--s4);padding-right:var(--pad)}
+.tech .item small{color:var(--dim);display:block;margin-top:var(--s2)}
+
+/* Путь клиента */
+.path{grid-template-rows:repeat(6,var(--u))}
+.path .st{grid-row:1/5;padding:var(--s3) var(--s4) 0 0;border-top:1px solid var(--ink)}
+.path .st1{grid-column:5/7}.path .st2{grid-column:7/9}.path .st3{grid-column:9/11}
+.path .n{color:var(--moss)}
+.path .st h3{margin:var(--s2) 0}
+.path .k{grid-column:5/13;grid-row:5/7;background:var(--milk);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:0 var(--pad)}
+
+/* Вопросы */
+.faq{grid-template-rows:repeat(6,var(--u))}
+.faq .list{grid-column:5/11;grid-row:1/7}
+details{border-bottom:1px solid var(--line);padding:var(--s3) 0}
+details:first-child{padding-top:0}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;font-size:var(--f-lead)}
+details p{margin-top:var(--s2)}
+summary:after{content:"+";color:var(--moss)}
+details[open] summary:after{content:"–"}
+
+footer{margin-top:calc(var(--u) * 3);background:var(--ink);color:var(--sand2)}
+footer .g{grid-auto-rows:calc(var(--u) * 2);align-items:center}
+footer .logo{color:var(--milk)}
+footer .l2{grid-column:5/7}footer .l3{grid-column:7/12;text-align:right}
+
+
+/* ═══ ДВИЖЕНИЕ ПО ОБРАЗЦУ POLIFORM CONCEPT ═══════════════════════════════════════
+   Работает только при body.motion (его ставит скрипт). Без скрипта и при «уменьшить движение» всё видно сразу.
+   Маска — это clip-path на плитке .ph; следит же скрипт за разделом целиком (.g), а не за плиткой:
+   полностью обрезанную плитку браузер считает невидимой, и сигнал «на экране» от неё не приходит. */
+@property --mt{syntax:'<percentage>';inherits:false;initial-value:0%}
+@property --mr{syntax:'<percentage>';inherits:false;initial-value:0%}
+@property --mb{syntax:'<percentage>';inherits:false;initial-value:0%}
+@property --ml{syntax:'<percentage>';inherits:false;initial-value:0%}
+@property --ix{syntax:'<percentage>';inherits:false;initial-value:0%}
+@property --iy{syntax:'<percentage>';inherits:false;initial-value:0%}
+@property --sc{syntax:'<number>';inherits:false;initial-value:1}
+:root{--e-out:cubic-bezier(.16,1,.3,1);--e-io:cubic-bezier(.65,0,.2,1)}
+
+/* Плитка-фото: маска открывается от края (data-from), картинка внутри едет навстречу и уменьшается */
+.motion .ph{clip-path:inset(var(--mt) var(--mr) calc(var(--mb) + var(--ex,0%)) var(--ml));
+  transition:--mt 1.25s var(--e-io) var(--d,0s),--mr 1.25s var(--e-io) var(--d,0s),--mb 1.25s var(--e-io) var(--d,0s),--ml 1.25s var(--e-io) var(--d,0s)}
+/* запас картинки сверху и снизу под параллакс: края фото не открываются */
+.motion .ph img{top:-48px;height:calc(100% + 96px)}
+.motion .ph img{transform:translate(var(--ix),calc(var(--iy) + var(--par,0px))) scale(var(--sc));
+  transition:--ix 1.6s var(--e-out) var(--d,0s),--iy 1.6s var(--e-out) var(--d,0s),--sc 1.9s var(--e-out) var(--d,0s)}
+.motion .g:not(.in) .ph[data-from=left]{--mr:100%}
+.motion .g:not(.in) .ph[data-from=right]{--ml:100%}
+.motion .g:not(.in) .ph[data-from=bottom]{--mt:100%}
+.motion .g:not(.in) .ph[data-from=top]{--mb:100%}
+.motion .g:not(.in) .ph[data-from=tr]{--mb:100%;--ml:100%}
+.motion .g:not(.in) .ph[data-from=left] img{--ix:-14%;--sc:1.22}
+.motion .g:not(.in) .ph[data-from=right] img{--ix:14%;--sc:1.22}
+.motion .g:not(.in) .ph[data-from=bottom] img{--iy:14%;--sc:1.22}
+.motion .g:not(.in) .ph[data-from=top] img{--iy:-14%;--sc:1.22}
+.motion .g:not(.in) .ph[data-from=tr] img{--ix:10%;--iy:-10%;--sc:1.22}
+
+/* То, что ждёт появления за правым краем, не расширяет страницу */
+section.g{overflow-x:clip}
+/* Цветной блок уходит вверх вместе с фото своего ряда */
+.motion .blk{clip-path:inset(0 0 var(--ex,0%) 0)}
+/* сброс перед повтором вступления: всё прячется мгновенно, без обратной анимации */
+.motion.reset *,.motion.reset *::after{transition:none!important}
+/* Цветной блок растягивается от своего края */
+.motion [data-grow]{transition:transform 1.1s var(--e-io) var(--d,0s)}
+.motion [data-grow=left]{transform-origin:left}.motion [data-grow=right]{transform-origin:right}
+.motion [data-grow=top]{transform-origin:top}.motion [data-grow=bottom]{transform-origin:bottom}
+.motion .g:not(.in) [data-grow=left],.motion .g:not(.in) [data-grow=right]{transform:scaleX(0)}
+.motion .g:not(.in) [data-grow=top],.motion .g:not(.in) [data-grow=bottom]{transform:scaleY(0)}
+/* Содержимое блока проявляется после самого блока */
+.motion [data-grow] > *{transition:opacity .8s var(--e-out) calc(var(--d,0s) + .55s)}
+.motion .g:not(.in) [data-grow] > *{opacity:0}
+
+/* Текст: поднимается или въезжает слева (заголовок первого экрана) */
+.motion [data-rise]{transition:opacity 1s var(--e-out) var(--d,0s),transform 1.1s var(--e-out) var(--d,0s)}
+.motion .g:not(.in) [data-rise]{opacity:0;transform:translateY(26px)}
+.motion .g:not(.in) [data-rise=left]{transform:translateX(-48px)}
+.motion .g:not(.in) [data-rise=right]{transform:translateX(64px)}
+
+/* Схема «подпись слева, линия, содержание»: линия прочерчивается сверху вниз */
+.motion .sect .side{border-right-color:transparent;position:relative}
+.motion .sect .side::after{content:"";position:absolute;right:-1px;top:0;bottom:0;width:1px;background:var(--line);transform-origin:top;transition:transform 1.2s var(--e-io)}
+.motion .sect:not(.in) .side::after{transform:scaleY(0)}
+
+/* Шапка проявляется первой */
+.motion header,.motion .strip{transition:opacity .9s var(--e-out)}
+.motion.intro header,.motion.intro .strip{opacity:0}
+
+/* Счётчик галереи перекатывается */
+.tech .side .count{display:inline-block}
+
+/* Панель «Who we are» вырастает из бежевого блока первого экрана: ширина привязана к прокрутке */
+.motion .who .panel{transform-origin:right;transform:scaleX(var(--grow,1))}
+
+@media (prefers-reduced-motion:reduce){.motion *{transition:none!important}}
+
+/* Вариант «Оливковый» (переключатель в рабочей пометке, или #olive в адресе):
+   тёмно-оливковый из палитры Тани вместо тёмно-зелёного везде + оливковый блок на первом экране */
+body.olive{--forest:var(--olive)}
+.olive .hero .blk:not(.band){background:var(--olive);color:var(--milk)}
+.olive .hero .blk:not(.band) ul{color:var(--milk)}
+.olive .hero .blk:not(.band) li{border-top-color:rgba(241,237,227,.25)}
+.olive .hero .blk:not(.band) .arrow{color:var(--sage)}
+.olive .hero .txt h1 .serif{color:var(--moss)}
+.olive .book:hover{background:var(--moss)}
+
+/* Наложение сетки: клавиша G */
+.grid-on .g::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:40;
+  background-image:
+    repeating-linear-gradient(to right, rgba(196,90,60,.10) 0, rgba(196,90,60,.10) 1px, transparent 1px, transparent var(--col)),
+    repeating-linear-gradient(to bottom, rgba(45,95,138,.09) 0, rgba(45,95,138,.09) 1px, transparent 1px, transparent var(--u));
+  outline:1px solid rgba(196,90,60,.25)}
+
+/* Рабочая пометка: не часть дизайна */
+.lab{position:fixed;right:14px;bottom:14px;z-index:60;background:#fff;border:1px solid var(--line);font-size:12px;padding:10px 12px;max-width:300px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.lab button{font:inherit;border:1px solid var(--ink);background:none;padding:3px 9px;cursor:pointer;margin-top:6px}
+
+/* Телефон: сетка из 12 колонок не помещается. Разделы идут колонкой, фото во всю ширину,
+   высоты кратны тому же шагу, цветные блоки-заполнители скрыты */
+@media (max-width:900px){
+  /* на телефоне шаг сетки 30, заголовки берут соседние ступени той же шкалы: 47 · 30 · 24 */
+  :root{--u:30px;--pad:24px;--f-h1:47px;--f-h2:30px;--f-side:24px}
+  .g{display:flex;flex-direction:column}
+  header .g{flex-direction:row;align-items:center;justify-content:space-between;height:56px;padding-left:var(--pad)}
+  nav.main{display:none}
+  .book{margin-right:var(--s3);padding:var(--s2) var(--s3)}
+  .menu-btn{margin-left:auto;margin-right:var(--s4)}
+  .logo{font-size:var(--f-body);letter-spacing:.3em}
+  .hero .txt{order:1;padding:var(--s5) var(--pad)}
+  .hero .main{order:2;height:calc(var(--u) * 14)}
+  .hero .band{order:3;display:block;background:var(--milk);padding:var(--s4) var(--pad)}
+  .hero .band .lbl{display:block;margin-bottom:var(--s2)}
+  .hero .side,.hero .blk:not(.band){display:none}
+  .who .panel,.who .vlabel{display:none}
+  .who{background:var(--sand);padding:var(--s5) var(--pad);margin-top:calc(var(--u) * 2)}
+  .who .h,.who .p{padding:0}.who .p{margin:var(--s4) 0 var(--s5)}
+  .who .adv{grid-template-columns:1fr;gap:var(--s4)}
+  .who .ph{order:-1;height:calc(var(--u) * 8);margin:calc(var(--s5) * -1) calc(var(--pad) * -1) var(--s5)}
+  .offers{margin-top:calc(var(--u) * 2)}
+  .offers .head{padding:0 var(--pad) var(--s4)}
+  .offers .all{order:9;padding:var(--s2) var(--pad) 0}
+  .offers .b2,.offers .b3{display:none}
+  .offers .t1{order:1}.offers .c1{order:2}.offers .t2{order:3}.offers .c2{order:4}.offers .t3{order:5}.offers .c3{order:6}
+  .offers .t1,.offers .t2,.offers .t3{height:calc(var(--u) * 12)}
+  .offers .c{padding:var(--s3) var(--pad) var(--s5)}
+  .between{padding:var(--s5) var(--pad) 0;margin-top:calc(var(--u) * 2)}
+  .between .s1,.between .s2{padding:var(--s3) 0 0;margin-top:var(--s4)}
+  .between .ph{height:calc(var(--u) * 12);margin:var(--s5) calc(var(--pad) * -1) 0}
+  .founder{margin-top:calc(var(--u) * 2)}
+  .founder .ph{height:calc(var(--u) * 15)}
+  .founder .acc{display:none}
+  .founder .txt{padding:var(--s5) var(--pad)}
+  .sect{margin-top:calc(var(--u) * 2);padding:0 var(--pad)}
+  .sect .side{align-items:flex-start;text-align:left;border-right:0;border-bottom:1px solid var(--line);padding:0 0 var(--s4);margin-bottom:var(--s4)}
+  .reviews .r,.path .st,.faq .list,.reviews .note{padding-left:0;padding-right:0;margin-bottom:var(--s4)}
+  .tech .view{overflow-x:auto;margin:0 calc(var(--pad) * -1);padding-left:var(--pad)}
+  .tech .item .ph{margin-right:var(--s3)}
+  .tech .item{flex-basis:75vw;grid-template-rows:calc(var(--u) * 11) auto}
+  .tech .side .count,.tech .side .arrows{display:none}
+  .path .k{margin:0;padding:var(--s4);flex-direction:column;align-items:flex-start}
+  footer .g{flex-direction:column;align-items:flex-start;gap:var(--s2);padding:var(--s5) var(--pad)}
+  footer .logo,footer .l2,footer .l3{padding:0;text-align:left}
+  .lab{left:10px;right:10px;max-width:none}
+  .grid-on .g::after{display:none}
+  .motion .sect .side::after{display:none}
+  .motion .sect .side{border-right-color:transparent;border-bottom-color:var(--line)}
+}
+</style>
+</head>
+<body>
+
+<div class="strip"><b>School holidays:</b> [seasonal offer] · until [date]<a href="#">See offer</a></div>
+<header>
+  <div class="g">
+    <a class="logo" href="#">REJUVE</a>
+    <nav class="main"><a href="#">Studio</a><a href="#">Technology</a><a href="#">Protocols</a><a href="#">Kristina</a><a href="#">Membership</a><a href="#">About</a></nav>
+    <a class="link menu-btn" href="#">Menu</a>
+    <a class="book" href="#">BOOK / CALL</a>
+  </div>
+</header>
+
+<!-- 1. Первый экран -->
+<section class="g hero">
+  <div class="txt">
+    <span class="lbl">Functional health studio · Zug</span>
+    <h1>Your body knows how. <span class="serif">We help it.</span></h1>
+    <p class="lead">Advanced recovery and longevity therapies and nutrition expertise, together in one calm space.</p>
+    <div class="actions"><a class="btn" href="#">Book a visit <span>→</span></a></div>
+  </div>
+  <div class="ph main mood"><img src="assets/tanya-moods/corridor-olive.jpg" alt="" style="object-position:50% 50%"></div>
+  <div class="ph side mood"><img src="assets/tanya-moods/yoga-room.jpg" alt="" style="object-position:50% 45%"></div>
+  <div class="blk cell">
+    <span class="arrow">↓</span>
+    <ul><li>Recovery</li><li>Performance</li><li>Beauty &amp; Body</li><li>Longevity</li></ul>
+  </div>
+  <div class="blk milk band">
+    <span class="lbl">New here?</span>
+    <div class="b"><p class="small" style="color:var(--ink)">Free 15-minute call with Kristina: tell her how you want to feel.</p><a class="link" href="#" style="margin-top:var(--s3)">Book a call →</a></div>
+  </div>
+</section>
+
+<!-- 2. Кто мы -->
+<section class="g who">
+  <div class="blk panel"></div>
+  <span class="vlabel">Who we are</span>
+  <div class="ph mood"><img src="assets/tanya-moods/matcha.jpg" alt="" style="object-position:40% 50%"></div>
+  <h2 class="h">Holistic approach, <span class="serif">enhanced by technology.</span></h2>
+  <p class="p lead">REjuve brings science-backed technologies and nutrition expertise into one approach to caring for yourself. [Как тяжело без нас: текст блока ждём от Лидии]</p>
+  <div class="adv">
+    <div><b>Technology with purpose</b>We handle the complexity and explain what each therapy is for.</div>
+    <div><b>Personal, not generic</b>We start from what you need, not from a device.</div>
+    <div><b>Everyday wellbeing</b>Care that supports your life instead of becoming one more task.</div>
+  </div>
+</section>
+
+<!-- 3. Предложения -->
+<section class="g offers">
+  <div class="head"><span class="lbl">What we offer</span><h2>[Заголовок блока предложений]</h2></div>
+  <div class="all"><a class="link" href="#">Explore all offers →</a></div>
+  <div class="ph t1 mood"><img src="assets/tanya-moods/capsule-room.jpg" alt="" style="object-position:40% 60%"></div>
+  <div class="blk milk b2"></div>
+  <div class="ph t2 mood"><img src="assets/tanya-moods/treatment-room.jpg" alt="" style="object-position:50% 60%"></div>
+  <div class="ph t3 mood"><img src="assets/tanya-moods/green-juice.jpg" alt="" style="object-position:55% 60%"></div>
+  <div class="blk b3"></div>
+  <div class="c c1"><span class="num">01</span><h3>Therapies</h3><p class="small">Single sessions and packages of 10.<br>From [price] CHF · 30–60 min</p></div>
+  <div class="c c2"><span class="num">02</span><h3>Protocols</h3><p class="small">What bothers you?</p>
+    <div class="chips"><a href="#">Fatigue &amp; Low Energy</a><a href="#">Sleep Problems</a><a href="#">Stress &amp; Anxiety</a><a href="#">Joint &amp; Muscle Pain</a><a href="#">Skin Ageing</a><a href="#">+ 6 more</a></div></div>
+  <div class="c c3"><span class="num">03</span><h3>Nutrition</h3><p class="small">Consultations with Kristina Busse.<br>From [price] CHF · 60–90 min</p></div>
+</section>
+
+<!-- 4. Место между категориями -->
+<section class="g between">
+  <div class="h"><span class="lbl">Where we stand</span><h2>More focused than a spa. Closer than a doctor. <span class="serif">More human than biohacking.</span></h2></div>
+  <p class="s1">Calm reset and recovery, without the hours-long ritual.</p>
+  <p class="s2">Expert guidance, with time for your whole story.</p>
+  <div class="ph mood"><img src="assets/tanya-moods/corridor-light.jpg" alt="" style="object-position:50% 50%"></div>
+</section>
+
+<!-- 5. Кристина -->
+<section class="g founder">
+  <div class="ph"><img src="assets/layout-experiment/kristina2.jpg" alt="" style="object-position:26% 40%"></div>
+  <div class="blk sage acc"></div>
+  <div class="txt">
+    <span class="lbl">Founder</span>
+    <h2>Kristina Busse</h2>
+    <blockquote>Every symptom has a story.</blockquote>
+    <p class="lead">[Основательница, нутрициолог. Подход в двух строках]</p>
+    <a class="link" href="#">Read her story →</a>
+  </div>
+</section>
+
+<!-- 6. Отзывы -->
+<section class="g sect reviews">
+  <div class="side"><span class="lbl">Clients</span><h2>In their words</h2></div>
+  <div class="r r1"><p>[Client review, with consent]</p><span class="small">[Name · what they did]</span></div>
+  <div class="r r2"><p>[Client review, with consent]</p><span class="small">[Name · what they did]</span></div>
+  <div class="r r3"><p>[Client review, with consent]</p><span class="small">[Name · what they did]</span></div>
+  <p class="note small">Personal experience, not a treatment result. · [Google rating]</p>
+</section>
+
+<!-- 7. Технологии -->
+<section class="g sect tech">
+  <div class="side">
+    <span class="lbl">Technology</span><h2>[Преимущества технологий]</h2>
+    <span class="count" id="count">01</span>
+    <div class="arrows"><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></div>
+    <a class="link" href="#">All technologies →</a>
+  </div>
+  <div class="view"><div class="track" id="track">
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s1.jpg" alt="" style="object-position:45% 50%"></div><div class="c"><h3>Iyashi Dome</h3><small>heat · 40 min</small></div></div>
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s2.jpg" alt="" style="object-position:55% 50%"></div><div class="c"><h3>Cryotherapy</h3><small>cold · [min]</small></div></div>
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s4.jpg" alt=""></div><div class="c"><h3>TheraLight 360+</h3><small>light · [min]</small></div></div>
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s12.jpg" alt="" style="object-position:40% 50%"></div><div class="c"><h3>Cellgym IHHT</h3><small>oxygen · [min]</small></div></div>
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s6.jpg" alt="" style="object-position:35% 50%"></div><div class="c"><h3>JOOVV + Power Plate</h3><small>light, vibration · [min]</small></div></div>
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s7.jpg" alt="" style="object-position:35% 50%"></div><div class="c"><h3>BioCharger</h3><small>energy · [min]</small></div></div>
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s8.jpg" alt="" style="object-position:45% 50%"></div><div class="c"><h3>Dry Floating</h3><small>weightless · [min]</small></div></div>
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s9.jpg" alt="" style="object-position:55% 50%"></div><div class="c"><h3>Neurosonic</h3><small>sound, vibration · [min]</small></div></div>
+    <div class="item"><div class="ph"><img src="assets/layout-experiment/s3.jpg" alt="" style="object-position:45% 50%"></div><div class="c"><h3>Hydrogen</h3><small>air · [min]</small></div></div>
+  </div></div>
+</section>
+
+<!-- 8. Путь клиента -->
+<section class="g sect path">
+  <div class="side"><span class="lbl">How it works</span><h2>Come for recovery, <span class="serif">stay for longevity.</span></h2></div>
+  <div class="st st1"><span class="n">01 · FIRST VISIT</span><h3>Try what suits you</h3><p class="small">One session to release the stress of the day.</p></div>
+  <div class="st st2"><span class="n">02 · PROTOCOL</span><h3>Work on your goal</h3><p class="small">A series of visits for a lasting result.</p></div>
+  <div class="st st3"><span class="n">03 · MEMBERSHIP</span><h3>Stay for the future</h3><p class="small">Invest in how you will feel later.</p></div>
+  <div class="k"><b>KRISTINA</b><span class="small" style="color:var(--ink)">Look deeper. Start with her at any step, or begin with her.</span><a class="link" href="#">Book a call →</a></div>
+</section>
+
+<!-- 9. Вопросы -->
+<section class="g sect faq">
+  <div class="side"><span class="lbl">FAQ</span><h2>Questions people ask first</h2></div>
+  <div class="list">
+    <details><summary>[Question 1]</summary><p class="small">[Answer]</p></details>
+    <details><summary>[Question 2]</summary><p class="small">[Answer]</p></details>
+    <details><summary>[Question 3]</summary><p class="small">[Answer]</p></details>
+    <details><summary>[Question 4]</summary><p class="small">[Answer]</p></details>
+  </div>
+</section>
+
+<footer><div class="g"><span class="logo">REJUVE</span><span class="l2">Zug</span><span class="l3">About · Journal · Gift cards · Contact · Terms · Privacy</span></div></footer>
+
+<div class="lab">Прототип 29.12: главная на сетке 12 колонок, движение по образцу Poliform Concept.<br><span style="color:#888">Фото: настроения от Тани 29.12; Кристина и аппараты с нынешнего сайта. Тексты в [скобках]: ждём.</span><br><button id="gbtn">Показать сетку (G)</button> <button id="mbtn">Движение: вкл</button> <button id="rbtn">Повторить вступление</button> <button id="obtn">Оливковый: выкл</button></div>
+
+<script>
+// Ширина для сетки без полосы прокрутки
+function setVW(){document.documentElement.style.setProperty('--vw',document.documentElement.clientWidth+'px')}
+setVW();addEventListener('resize',setVW);
+// Сетка поверх страницы
+const gbtn=document.getElementById('gbtn');
+function toggleGrid(){document.body.classList.toggle('grid-on');gbtn.textContent=document.body.classList.contains('grid-on')?'Скрыть сетку (G)':'Показать сетку (G)'}
+gbtn.onclick=toggleGrid;
+addEventListener('keydown',e=>{if(e.key==='g'||e.key==='G'||e.key==='п'||e.key==='П')toggleGrid()});
+// Галерея технологий: сдвиг на одну карточку, счётчик 01…09
+const track=document.getElementById('track'),count=document.getElementById('count');
+const n=track.children.length;let i=0;
+function go(d){
+  const view=track.parentElement.clientWidth,w=track.children[0].getBoundingClientRect().width;
+  const maxI=Math.max(0,Math.ceil(n-view/w));
+  i=Math.min(maxI,Math.max(0,i+d));
+  track.style.transform=`translateX(${-i*w}px)`;
+  const nv=String(i+1).padStart(2,'0');
+  if(count.textContent!==nv){count.textContent=nv;count.animate([{transform:'translateY(45%)',opacity:0},{transform:'none',opacity:1}],{duration:600,easing:'cubic-bezier(.16,1,.3,1)'})}
+}
+document.getElementById('prev').onclick=()=>go(-1);
+document.getElementById('next').onclick=()=>go(1);
+
+// ═══ ДВИЖЕНИЕ ═══════════════════════════════════════════════════════════════════
+// Раскладка: [селектор, вид, значение, задержка в секундах]. Вид: from — маска фото; grow — цветной блок; rise — текст.
+const MAP=[
+  // 1. Первый экран: сборка из пустого листа, как вступление ролика
+  ['.hero .txt .lbl','rise','',.35],['.hero .txt h1','rise','left',.45],['.hero .txt .lead','rise','',.75],['.hero .txt .actions','rise','',.9],
+  ['.hero .main','from','bottom',.25],['.hero .side','from','tr',.55],['.hero .blk:not(.band)','grow','right',.8],['.hero .band','grow','left',.65],
+  // 2. Кто мы: панель привязана к прокрутке; фото и текст по сигналу
+  ['.who .ph','from','left',.1],['.who .vlabel','rise','',.35],['.who .h','rise','',.3],['.who .p','rise','',.45],['.who .adv','rise','',.6],
+  // 3. Предложения: три фото от трёх краёв, блоки сверху
+  ['.offers .head','rise','',0],['.offers .all','rise','',.2],
+  ['.offers .t1','from','left',.1],['.offers .b2','grow','top',.25],['.offers .t2','from','bottom',.35],['.offers .t3','from','right',.5],['.offers .b3','grow','top',.7],
+  ['.offers .c1','rise','',.7],['.offers .c2','rise','',.8],['.offers .c3','rise','',.9],
+  // 4. Место между категориями
+  ['.between .h','rise','',.1],['.between .s1','rise','',.4],['.between .s2','rise','',.5],['.between .ph','from','right',.15],
+  // 5. Кристина
+  ['.founder .ph','from','left',.05],['.founder .acc','grow','top',.45],['.founder .txt','rise','',.4],
+  // 6–9. Подпись слева, содержимое въезжает справа, как «More Sofas»
+  ['.sect .side > *','rise','',.3],
+  ['.reviews .r1','rise','right',.35],['.reviews .r2','rise','right',.45],['.reviews .r3','rise','right',.55],['.reviews .note','rise','',.7],
+  ['.path .st1','rise','right',.35],['.path .st2','rise','right',.45],['.path .st3','rise','right',.55],['.path .k','grow','left',.7],
+  ['.faq .list','rise','right',.35],
+];
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const body=document.body,hero=document.querySelector('.hero'),who=document.querySelector('.who');
+const sections=[...document.querySelectorAll('section.g')];
+function applyMap(){
+  for(const [sel,kind,val,d] of MAP) document.querySelectorAll(sel).forEach(el=>{
+    if(kind==='from')el.dataset.from=val; else if(kind==='grow')el.dataset.grow=val; else el.dataset.rise=val||'up';
+    el.style.setProperty('--d',d+'s');
+  });
+  // карточки галереи въезжают справа по очереди
+  document.querySelectorAll('.tech .item').forEach((el,k)=>{el.dataset.rise='right';el.style.setProperty('--d',(.3+k*.09)+'s')});
+  document.querySelectorAll('.tech .item .ph').forEach(el=>{el.dataset.from='right';});
+  document.querySelectorAll('.tech .item').forEach((el,k)=>el.querySelector('.ph').style.setProperty('--d',(.3+k*.09)+'s'));
+  // вступление: строки списка в бежевом блоке по очереди
+  document.querySelectorAll('.hero .blk li').forEach((el,k)=>{el.dataset.rise='up';el.style.setProperty('--d',(1.15+k*.08)+'s')});
+}
+let io;
+function startMotion(){
+  // прятать мгновенно (reset отключает переходы), иначе элементы плавно уезжают в скрытое положение и сразу возвращаются
+  io&&io.disconnect();
+  body.classList.add('motion','intro','reset');
+  sections.forEach(s=>s.classList.remove('in'));
+  void body.offsetWidth;
+  body.classList.remove('reset');
+  // раздел получает .in, когда его верх прошёл 80 % высоты окна; первый экран — по таймеру вступления
+  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -20% 0px',threshold:0});
+  sections.filter(s=>s!==hero).forEach(s=>io.observe(s));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    body.classList.remove('intro');
+    setTimeout(()=>hero.classList.add('in'),250);
+  }));
+}
+function stopMotion(){
+  io&&io.disconnect();
+  body.classList.remove('motion','intro');
+  sections.forEach(s=>s.classList.add('in'));
+  document.querySelectorAll('.ph,.blk,.ph img,.who .panel,.hero .side').forEach(el=>{el.style.removeProperty('--ex');el.style.removeProperty('--par');el.style.removeProperty('--grow');el.style.transform=''});
+}
+// Привязка к прокрутке: панель «Who we are», уход плиток вверх, параллакс внутри фото
+function frame(){
+  if(!body.classList.contains('motion'))return;
+  const vh=innerHeight,mobile=innerWidth<=900;
+  // раздел, который проскочили быстрой прокруткой, тоже открывается
+  sections.forEach(s=>{if(s!==hero&&!s.classList.contains('in')&&s.getBoundingClientRect().top<vh*.8){s.classList.add('in');io&&io.unobserve(s)}});
+  // панель растёт от ширины бежевого блока (3 из 9 колонок) до полной, пока раздел поднимается с низа окна до трети
+  if(!mobile){
+    const r=who.getBoundingClientRect();
+    const t=Math.min(1,Math.max(0,(vh-r.top)/(vh*.7)));
+    const e=1-Math.pow(1-t,3);
+    who.querySelector('.panel').style.setProperty('--grow',(1/3+(2/3)*e).toFixed(4));
+    // фото справа на первом экране уходит вверх быстрее остальных
+    const hr=hero.getBoundingClientRect(),hp=Math.min(1,Math.max(0,-hr.top/hr.height));
+    hero.querySelector('.side').style.transform=`translateY(${(-hp*22).toFixed(2)}%)`;
+  }
+  document.querySelectorAll('.g.in .ph,.g.in .blk').forEach(ph=>{
+    const r=ph.getBoundingClientRect();
+    if(r.bottom<-50||r.top>vh+50)return;
+    // уход вверх: когда низ плитки поднимается выше 45 % окна, она схлопывается снизу вверх
+    if(!ph.closest('.tech')&&!ph.dataset.stacked){
+      const x=Math.min(.9,Math.max(0,(vh*.45-r.bottom)/(vh*.4)));
+      ph.style.setProperty('--ex',(x*100).toFixed(1)+'%');
+    }
+    // параллакс картинки внутри плитки
+    const img=ph.querySelector('img');if(!img)return;
+    const c=Math.max(-1,Math.min(1,(r.top+r.height/2-vh/2)/vh));
+    img.style.setProperty('--par',(c*-40).toFixed(1)+'px');
+  });
+}
+// Плитка, под которой вплотную стоит другая плитка той же колонки, не схлопывается: иначе между ними открывается щель
+function markStacks(){
+  document.querySelectorAll('section.g').forEach(sec=>{
+    const t=[...sec.querySelectorAll(':scope > .ph,:scope > .blk')];
+    t.forEach(a=>{const A=a.getBoundingClientRect();delete a.dataset.stacked;
+      if(t.some(b=>b!==a&&(()=>{const B=b.getBoundingClientRect();return Math.abs(B.top-A.bottom)<2&&B.left<A.right-1&&B.right>A.left+1})()))a.dataset.stacked='1'});
+  });
+}
+markStacks();addEventListener('resize',markStacks);
+addEventListener('scroll',()=>requestAnimationFrame(frame),{passive:true});
+addEventListener('resize',()=>requestAnimationFrame(frame));
+applyMap();
+if(!reduceMotion){startMotion();frame();} else {sections.forEach(s=>s.classList.add('in'))}
+// Вариант «Оливковый»
+const obtn=document.getElementById('obtn');
+function setOlive(on){body.classList.toggle('olive',on);obtn.textContent='Оливковый: '+(on?'вкл':'выкл');history.replaceState(null,'',on?'#olive':location.pathname+location.search)}
+obtn.onclick=()=>setOlive(!body.classList.contains('olive'));
+if(location.hash==='#olive')setOlive(true);
+const mbtn=document.getElementById('mbtn'),rbtn=document.getElementById('rbtn');
+mbtn.onclick=()=>{if(body.classList.contains('motion')){stopMotion();mbtn.textContent='Движение: выкл'}else{startMotion();frame();mbtn.textContent='Движение: вкл'}};
+rbtn.onclick=()=>{scrollTo({top:0,behavior:'instant'});startMotion();frame();mbtn.textContent='Движение: вкл'};
+</script>
+</body>
+</html>
